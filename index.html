@@ -6,40 +6,57 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>股讯</title>
 <style>
-:root{color-scheme:light dark;--bg:#f3f6f8;--card:#fff;--ink:#14222e;--dim:#5d6f7d;--line:#d5dee5;--main:#0b5cab;--new:#e8a400}
-@media(prefers-color-scheme:dark){:root{--bg:#0f1a24;--card:#172635;--ink:#e6eef4;--dim:#93a7b7;--line:#2a3d4f;--main:#6db3f2}}
+:root{color-scheme:light dark;--bg:#eef2f7;--card:#fff;--ink:#132033;--dim:#66758a;--line:#dde4ee;--main:#1d4ed8;--top:#102a5c;--new:#e8a400;--up:#0f8a4b;--down:#d13438}
+@media(prefers-color-scheme:dark){:root{--bg:#0b1220;--card:#151f32;--ink:#e8eef7;--dim:#93a3ba;--line:#273450;--main:#5b8cff;--top:#111d38;--up:#3ccf82;--down:#ff6b6e}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
-header{position:sticky;top:0;background:var(--bg);padding:calc(env(safe-area-inset-top) + 12px) 16px 8px;border-bottom:1px solid var(--line)}
-h1{margin:0 0 8px;font-size:28px}
-nav{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px}
-button,input{font:inherit;color:inherit;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:6px 12px;white-space:nowrap}
-button[aria-pressed=true]{background:var(--main);border-color:var(--main);color:var(--bg);font-weight:600}
-form{display:flex;gap:8px}
-input{flex:1;min-width:0}
-#status{color:var(--dim);font-size:13px;margin:6px 0 0}
-main{max-width:640px;margin:auto;padding:0 16px 40px}
-a{display:block;color:inherit;text-decoration:none;padding:14px 0 14px 12px;border-bottom:1px solid var(--line);border-left:3px solid transparent}
-a.fresh{border-left-color:var(--new)}
+header{background:var(--top);color:#fff;padding:calc(env(safe-area-inset-top) + 16px) 16px 16px;border-radius:0 0 22px 22px}
+.wrap{max-width:640px;margin:auto}
+.bar{display:flex;justify-content:space-between;align-items:center}
+h1{margin:0;font-size:28px}
+button,input{font:inherit;color:inherit;border:0;border-radius:12px;padding:10px 14px}
+.ghost{background:#ffffff22;color:#fff;margin-left:6px}
+nav{display:flex;background:#ffffff1a;border-radius:14px;padding:4px;margin-top:14px}
+nav button{flex:1;background:none;color:#fff}
+nav button[aria-pressed=true]{background:#fff;color:#102a5c;font-weight:700}
+#status{margin:8px 0 0;font-size:13px;opacity:.75}
+main{padding:0 14px 40px}
+#quotes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:14px 0}
+.q{background:var(--card);border-radius:16px;padding:12px}
+.q b{display:block;font-size:21px;font-variant-numeric:tabular-nums}
+.q small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.q span{font-size:14px;font-weight:600}
+.up{color:var(--up)}.down{color:var(--down)}
 small{display:block;color:var(--dim)}
-#quotes{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;padding:12px 0}
-.q{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-variant-numeric:tabular-nums}
-.q b{display:block;font-size:20px}
-.up{color:#14924a}.down{color:#d93636}
+#list:not(:empty){background:var(--card);border-radius:16px;overflow:hidden}
+a{display:block;color:inherit;text-decoration:none;padding:14px;border-bottom:1px solid var(--line);border-left:3px solid transparent}
+a.fresh{border-left-color:var(--new)}
+dialog{width:min(440px,calc(100% - 28px));border:0;border-radius:20px;padding:18px;background:var(--card);color:var(--ink)}
+dialog::backdrop{background:#0008}
+dialog h2{margin:0;font-size:20px}
+form{display:flex;gap:8px;margin:14px 0 10px}
+input{flex:1;min-width:0;background:var(--bg)}
+.main{background:var(--main);color:#fff}
+.chip{background:var(--bg);padding:6px 12px;margin:0 6px 6px 0}
+li{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+ul{list-style:none;padding:0}
+#msg{min-height:1.5em;color:var(--dim);font-size:14px;margin:4px 0}
 </style>
 </head>
 <body>
-<header>
-  <h1>股讯</h1>
+<header><div class="wrap">
+  <div class="bar"><h1>股讯</h1><div><button class="ghost" id="lang"></button><button class="ghost" id="open">＋ 关注</button></div></div>
   <nav id="tabs"></nav>
-  <form id="add">
-    <input id="word" placeholder="加自选股，如 Maybank、NVDA" aria-label="自选股名称">
-    <button>添加</button>
-    <button type="button" id="lang"></button>
-  </form>
   <p id="status"></p>
-</header>
-<main><section id="quotes" aria-label="股价"></section><div id="list"></div></main>
+</div></header>
+<dialog id="sheet">
+  <div class="bar"><h2>我的关注</h2><button class="chip" id="close">完成</button></div>
+  <form id="add"><input id="word" placeholder="英文名或代码，如 Maybank" aria-label="股票名称或代码"><button class="main">添加</button></form>
+  <div id="hot"></div>
+  <p id="msg" role="status"></p>
+  <ul id="mine"></ul>
+</dialog>
+<main class="wrap"><section id="quotes" aria-label="股价"></section><div id="list"></div></main>
 <script>
 const $ = (id) => document.getElementById(id);
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
@@ -49,24 +66,43 @@ const BASE = {
   '马股': { zh: '马股 OR 大马交易所', en: 'Bursa Malaysia OR KLCI' },
   '美股': { zh: '美股 OR 纳斯达克', en: 'Wall Street OR Nasdaq OR "S&P 500"' },
 };
-let watch = load('watch', []), lang = load('lang', 'zh'), tab = '马股';
+let watch = load('watch', []).map((w) => (typeof w === 'string' ? { s: w, n: w } : w));
+let lang = load('lang', 'zh'), tab = '马股';
 let seen = new Set(), ticket = 0;
+const el = (tag, text, cls = '') => {
+  const e = document.createElement(tag); e.textContent = text; e.className = cls; return e;
+};
 
 function tabs() {
-  $('tabs').replaceChildren(...[...Object.keys(BASE), ...watch].map((name) => {
-    const b = document.createElement('button');
-    const own = !BASE[name];
-    b.textContent = own && name === tab ? name + ' ✕' : name;
+  $('tabs').replaceChildren(...[...Object.keys(BASE), '自选'].map((name) => {
+    const b = el('button', name);
     b.setAttribute('aria-pressed', name === tab);
-    b.onclick = () => {
-      if (own && name === tab) { // 再点一次自选股 = 删除
-        watch = watch.filter((w) => w !== name); save('watch', watch); tab = '马股';
-      } else tab = name;
-      switchView();
-    };
+    b.onclick = () => { tab = name; switchView(); };
     return b;
   }));
   $('lang').textContent = lang === 'zh' ? 'EN' : '中文';
+}
+
+function mine() {
+  $('mine').replaceChildren(...watch.map((w) => {
+    const li = el('li', ''), del = el('button', '删除', 'chip down');
+    del.onclick = () => { watch = watch.filter((x) => x !== w); save('watch', watch); mine(); switchView(); };
+    li.append(el('span', w.n === w.s ? w.s : `${w.n}（${w.s}）`), del);
+    return li;
+  }));
+  if (!watch.length) $('mine').append(el('li', '还没有关注的股票'));
+}
+
+async function addStock(word) {
+  if (watch.length >= 8) { $('msg').textContent = '最多关注 8 只，请先删除一只'; return; }
+  $('msg').textContent = '查找中…';
+  try {
+    const r = await fetch(`/api/quote?s=${encodeURIComponent(word)}`);
+    const x = (await r.json()).items[0];
+    if (!watch.some((w) => w.s === x.symbol)) watch.push({ s: x.symbol, n: x.name });
+    save('watch', watch); $('word').value = ''; $('msg').textContent = `已关注 ${x.name}`;
+    tab = '自选'; mine(); switchView();
+  } catch { $('msg').textContent = '找不到这只股票，请试英文名或代码'; }
 }
 
 const PRICES = { '马股': '^KLSE,1155.KL,1023.KL,5347.KL', '美股': '^GSPC,^IXIC,AAPL,NVDA' };
@@ -74,11 +110,11 @@ let priceTicket = 0;
 
 async function prices() {
   const mine = ++priceTicket;
-  const line = (tag, text, cls = '') => {
-    const e = document.createElement(tag); e.textContent = text; e.className = cls; return e;
-  };
+  const line = el;
+  const symbols = PRICES[tab] ?? watch.map((w) => w.s).join(',');
+  if (!symbols) return $('quotes').replaceChildren();
   try {
-    const r = await fetch(`/api/quote?s=${encodeURIComponent(PRICES[tab] ?? tab)}`);
+    const r = await fetch(`/api/quote?s=${encodeURIComponent(symbols)}`);
     const { items } = await r.json();
     if (mine !== priceTicket) return;
     if (!items.length) throw 0;
@@ -103,7 +139,8 @@ async function prices() {
 async function refresh() {
   prices();
   const mine = ++ticket;
-  const q = BASE[tab]?.[lang] ?? `"${tab}" ${lang === 'zh' ? '股' : 'stock'}`;
+  const q = BASE[tab]?.[lang] ?? watch.map((w) => `"${w.n}"`).join(' OR ');
+  if (!q) { $('list').replaceChildren(); $('status').textContent = '点右上角“＋ 关注”添加股票'; return; }
   $('status').textContent = '更新中…';
   try {
     const r = await fetch(`/api/news?lang=${lang}&q=${encodeURIComponent(q)}`);
@@ -132,10 +169,13 @@ function switchView() { seen = new Set(); $('list').replaceChildren(); $('quotes
 $('add').onsubmit = (e) => {
   e.preventDefault();
   const w = $('word').value.trim();
-  if (!w) return;
-  if (!BASE[w] && !watch.includes(w)) { watch.push(w); save('watch', watch); }
-  tab = w; $('word').value = ''; switchView();
+  if (w) addStock(w);
 };
+$('open').onclick = () => { $('msg').textContent = ''; mine(); $('sheet').showModal(); };
+$('close').onclick = () => $('sheet').close();
+$('hot').replaceChildren(...['Maybank', 'Tenaga', 'CIMB', 'NVDA', 'TSLA'].map((w) => {
+  const b = el('button', '＋ ' + w, 'chip'); b.onclick = () => addStock(w); return b;
+}));
 $('lang').onclick = () => { lang = lang === 'zh' ? 'en' : 'zh'; save('lang', lang); switchView(); };
 setInterval(() => { if (!document.hidden) refresh(); }, 60000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
