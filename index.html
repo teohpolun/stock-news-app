@@ -41,145 +41,156 @@ input{flex:1;min-width:0;background:var(--bg)}
 li{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
 ul{list-style:none;padding:0}
 #msg{min-height:1.5em;color:var(--dim);font-size:14px;margin:4px 0}
+.row{display:flex;justify-content:space-between;gap:10px;align-items:center;width:100%;text-align:left;background:var(--card);padding:14px;margin-bottom:8px;border-radius:14px;cursor:pointer}
+.row>span{min-width:0}.row>span:last-child{text-align:right;white-space:nowrap}
+.row b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card{background:var(--card);border-radius:16px;padding:14px;margin:12px 0}
+.card h2{margin:0 0 8px;font-size:17px}
+.big{font-size:34px;font-weight:700;display:block}
+#ai{white-space:pre-wrap}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
 <header><div class="wrap">
-  <div class="bar"><h1>股讯</h1><div><button class="ghost" id="lang"></button><button class="ghost" id="open">＋ 关注</button></div></div>
+  <div class="bar"><h1 id="title">股讯</h1><button class="ghost" id="back" hidden>返回</button><button class="ghost" id="open">＋ 关注</button></div>
   <nav id="tabs"></nav>
-  <p id="status"></p>
 </div></header>
 <dialog id="sheet">
-  <div class="bar"><h2>我的关注</h2><button class="chip" id="close">完成</button></div>
-  <form id="add"><input id="word" placeholder="英文名或代码，如 Maybank" aria-label="股票名称或代码"><button class="main">添加</button></form>
-  <div id="hot"></div>
+  <div class="bar"><h2>添加股票</h2><button class="chip" id="close">关闭</button></div>
+  <form id="add"><input id="word" placeholder="英文名或代码，如 Maybank、TSLA" aria-label="股票名称或代码"><button class="main">添加</button></form>
   <p id="msg" role="status"></p>
-  <ul id="mine"></ul>
 </dialog>
-<main class="wrap"><section id="quotes" aria-label="股价"></section><div id="list"></div></main>
+<main class="wrap">
+  <section id="home" style="padding-top:12px"></section>
+  <section id="detail" hidden>
+    <div class="card" id="price"></div>
+    <div class="card"><h2>涨跌分析与看法</h2><button class="main" id="run">生成分析</button><p id="ai"></p><small>AI 只根据价格和新闻标题推测，可能出错，不是投资建议。</small></div>
+    <div class="card"><h2>相关新闻</h2><div id="list"></div></div>
+  </section>
+</main>
 <script>
 const $ = (id) => document.getElementById(id);
-const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
-const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
-
-const BASE = {
-  '马股': { zh: '马股 OR 大马交易所', en: 'Bursa Malaysia OR KLCI' },
-  '美股': { zh: '美股 OR 纳斯达克', en: 'Wall Street OR Nasdaq OR "S&P 500"' },
-};
-let watch = load('watch', []).map((w) => (typeof w === 'string' ? { s: w, n: w } : w));
-let lang = load('lang', 'zh'), tab = '马股';
-let seen = new Set(), ticket = 0;
-const el = (tag, text, cls = '') => {
+const el = (tag, text = '', cls = '') => {
   const e = document.createElement(tag); e.textContent = text; e.className = cls; return e;
 };
+const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+const api = async (path) => {
+  const r = await fetch(path);
+  const d = await r.json();
+  if (!r.ok) throw new Error(d.error || '');
+  return d;
+};
 
-function tabs() {
-  $('tabs').replaceChildren(...[...Object.keys(BASE), '自选'].map((name) => {
-    const b = el('button', name);
-    b.setAttribute('aria-pressed', name === tab);
-    b.onclick = () => { tab = name; switchView(); };
+// 旧版关注列表保留，再补上默认股票
+let watch = load('stocks', null) ?? [...new Set([
+  ...load('watch', []).map((w) => w.s ?? w), '1155.KL', '1023.KL', '5347.KL', 'AAPL', 'NVDA',
+])];
+let tab = '马股', ticket = 0;
+const isMY = (s) => /\.KL$|^\^KLSE$/i.test(s);
+const when = (t) => new Date(t).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+const num = (n) => n?.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 3 }) ?? '-';
+const change = (x) => {
+  const d = x.price - x.prev, sign = d > 0 ? '+' : '';
+  return el('span', `${sign}${d.toFixed(2)} (${sign}${((d / x.prev) * 100).toFixed(2)}%)`, d > 0 ? 'up' : d < 0 ? 'down' : '');
+};
+const current = () => decodeURIComponent(location.hash.slice(3));
+
+async function home() {
+  const mine = ++ticket;
+  $('tabs').replaceChildren(...['马股', '美股'].map((n) => {
+    const b = el('button', n);
+    b.setAttribute('aria-pressed', n === tab);
+    b.onclick = () => { tab = n; $('home').replaceChildren(); home(); };
     return b;
   }));
-  $('lang').textContent = lang === 'zh' ? 'EN' : '中文';
-}
-
-function mine() {
-  $('mine').replaceChildren(...watch.map((w) => {
-    const li = el('li', ''), del = el('button', '删除', 'chip down');
-    del.onclick = () => { watch = watch.filter((x) => x !== w); save('watch', watch); mine(); switchView(); };
-    li.append(el('span', w.n === w.s ? w.s : `${w.n}（${w.s}）`), del);
-    return li;
-  }));
-  if (!watch.length) $('mine').append(el('li', '还没有关注的股票'));
-}
-
-async function addStock(word) {
-  if (watch.length >= 8) { $('msg').textContent = '最多关注 8 只，请先删除一只'; return; }
-  $('msg').textContent = '查找中…';
+  const index = tab === '马股' ? ['^KLSE'] : ['^GSPC', '^IXIC'];
+  const symbols = [...index, ...watch.filter((s) => isMY(s) === (tab === '马股') && !index.includes(s))];
   try {
-    const r = await fetch(`/api/quote?s=${encodeURIComponent(word)}`);
-    const x = (await r.json()).items[0];
-    if (!watch.some((w) => w.s === x.symbol)) watch.push({ s: x.symbol, n: x.name });
-    save('watch', watch); $('word').value = ''; $('msg').textContent = `已关注 ${x.name}`;
-    tab = '自选'; mine(); switchView();
-  } catch { $('msg').textContent = '找不到这只股票，请试英文名或代码'; }
-}
-
-const PRICES = { '马股': '^KLSE,1155.KL,1023.KL,5347.KL', '美股': '^GSPC,^IXIC,AAPL,NVDA' };
-let priceTicket = 0;
-
-async function prices() {
-  const mine = ++priceTicket;
-  const line = el;
-  const symbols = PRICES[tab] ?? watch.map((w) => w.s).join(',');
-  if (!symbols) return $('quotes').replaceChildren();
-  try {
-    const r = await fetch(`/api/quote?s=${encodeURIComponent(symbols)}`);
-    const { items } = await r.json();
-    if (mine !== priceTicket) return;
-    if (!items.length) throw 0;
-    $('quotes').replaceChildren(...items.map((x) => {
-      const card = line('div', '', 'q');
-      const diff = x.price - x.prev;
-      const pct = (diff / x.prev) * 100;
-      const sign = diff > 0 ? '+' : '';
-      card.append(
-        line('small', x.name),
-        line('b', `${x.currency} ${x.price.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 3 })}`),
-        line('span', `${sign}${diff.toFixed(2)} (${sign}${pct.toFixed(2)}%)`, diff > 0 ? 'up' : diff < 0 ? 'down' : ''),
-        line('small', `${x.symbol}，${new Date(x.time).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}`)
-      );
-      return card;
+    const { items } = await api(`/api/quote?s=${encodeURIComponent(symbols.slice(0, 20).join(','))}`);
+    if (mine !== ticket) return;
+    $('home').replaceChildren(...items.map((x) => {
+      const row = el('button', '', 'row'), left = el('span'), right = el('span');
+      left.append(el('b', x.name), el('small', x.symbol));
+      right.append(el('b', num(x.price)), change(x));
+      row.append(left, right);
+      row.onclick = () => { location.hash = 's-' + encodeURIComponent(x.symbol); };
+      return row;
     }));
   } catch {
-    if (mine === priceTicket) $('quotes').replaceChildren(line('small', '暂时拿不到股价，请试英文名或股票代码'));
+    if (mine === ticket) $('home').replaceChildren(el('p', '暂时拿不到股价，稍后会重试'));
   }
 }
 
-async function refresh() {
-  prices();
+async function detail(s) {
   const mine = ++ticket;
-  const q = BASE[tab]?.[lang] ?? watch.map((w) => `"${w.n}"`).join(' OR ');
-  if (!q) { $('list').replaceChildren(); $('status').textContent = '点右上角“＋ 关注”添加股票'; return; }
-  $('status').textContent = '更新中…';
+  $('price').replaceChildren(el('small', '加载中…'));
+  $('list').replaceChildren(); $('ai').textContent = ''; $('run').hidden = false; $('run').disabled = false;
   try {
-    const r = await fetch(`/api/news?lang=${lang}&q=${encodeURIComponent(q)}`);
-    if (!r.ok) throw 0;
-    const { items } = await r.json();
+    const x = (await api(`/api/quote?s=${encodeURIComponent(s)}`)).items[0];
     if (mine !== ticket) return;
-    const first = !seen.size;
-    $('list').replaceChildren(...items.map((n) => {
-      const a = document.createElement('a');
+    const del = el('button', '取消关注', 'chip');
+    del.hidden = !watch.includes(x.symbol);
+    del.onclick = () => { watch = watch.filter((w) => w !== x.symbol); save('stocks', watch); location.hash = ''; };
+    $('price').replaceChildren(
+      el('small', `${x.name}（${x.symbol}）`), el('span', `${x.currency} ${num(x.price)}`, 'big'), change(x),
+      el('p', `当日区间 ${num(x.low)} 至 ${num(x.high)}\n52 周区间 ${num(x.low52)} 至 ${num(x.high52)}\n成交量 ${x.volume?.toLocaleString('en') ?? '-'}`),
+      el('small', `价格时间 ${when(x.time)}`), del,
+    );
+    $('price').children[3].style.whiteSpace = 'pre-line';
+    const { items } = await api(`/api/news?lang=zh&q=${encodeURIComponent(`"${x.name.replace(/[,.]? (Inc|Corp|Corporation|Berhad|Bhd)\.?$/i, '')}"`)}`);
+    if (mine !== ticket) return;
+    $('list').replaceChildren(...items.slice(0, 20).map((n) => {
+      const a = el('a', n.title);
       a.href = n.link.startsWith('https://') ? n.link : '#';
       a.target = '_blank'; a.rel = 'noopener';
-      if (!first && !seen.has(n.link)) a.className = 'fresh';
-      const s = document.createElement('small');
-      s.textContent = `${n.source}，${new Date(n.time).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}`;
-      a.append(n.title, s);
+      a.append(el('small', `${n.source}，${when(n.time)}`));
       return a;
     }));
-    items.forEach((n) => seen.add(n.link));
-    $('status').textContent = items.length ? `${new Date().toLocaleTimeString('zh-CN')} 已更新` : '这 7 天没有相关新闻，换个名称试试';
+    if (!items.length) $('list').append(el('small', '这 7 天没有相关新闻'));
   } catch {
-    if (mine === ticket) $('status').textContent = '抓取失败，请检查网络，一分钟后会重试';
+    if (mine === ticket) $('list').replaceChildren(el('small', '抓取失败，请返回后再试'));
   }
 }
-function switchView() { seen = new Set(); $('list').replaceChildren(); $('quotes').replaceChildren(); tabs(); refresh(); }
 
-$('add').onsubmit = (e) => {
+function route() {
+  const s = location.hash.startsWith('#s-') ? current() : '';
+  $('home').hidden = $('tabs').hidden = $('open').hidden = !!s;
+  $('detail').hidden = $('back').hidden = !s;
+  scrollTo(0, 0);
+  s ? detail(s) : home();
+}
+
+$('run').onclick = async () => {
+  const s = current();
+  $('run').disabled = true; $('ai').textContent = '分析中…';
+  try {
+    const { text } = await api(`/api/analyze?s=${encodeURIComponent(s)}`);
+    if (s === current()) { $('ai').textContent = text; $('run').hidden = true; }
+  } catch (e) {
+    if (s === current()) { $('ai').textContent = e.message || '分析失败，请稍后再试'; $('run').disabled = false; }
+  }
+};
+$('add').onsubmit = async (e) => {
   e.preventDefault();
   const w = $('word').value.trim();
-  if (w) addStock(w);
+  if (!w) return;
+  $('msg').textContent = '查找中…';
+  try {
+    const x = (await api(`/api/quote?s=${encodeURIComponent(w)}`)).items[0];
+    if (!watch.includes(x.symbol)) watch.push(x.symbol);
+    save('stocks', watch); tab = isMY(x.symbol) ? '马股' : '美股';
+    $('word').value = ''; $('msg').textContent = `已添加 ${x.name} 到${tab}`;
+    home();
+  } catch { $('msg').textContent = '找不到这只股票，请试英文名或代码'; }
 };
-$('open').onclick = () => { $('msg').textContent = ''; mine(); $('sheet').showModal(); };
+$('open').onclick = () => { $('msg').textContent = ''; $('sheet').showModal(); };
 $('close').onclick = () => $('sheet').close();
-$('hot').replaceChildren(...['Maybank', 'Tenaga', 'CIMB', 'NVDA', 'TSLA'].map((w) => {
-  const b = el('button', '＋ ' + w, 'chip'); b.onclick = () => addStock(w); return b;
-}));
-$('lang').onclick = () => { lang = lang === 'zh' ? 'en' : 'zh'; save('lang', lang); switchView(); };
-setInterval(() => { if (!document.hidden) refresh(); }, 60000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
-switchView();
+$('back').onclick = () => { location.hash = ''; };
+addEventListener('hashchange', route);
+setInterval(() => { if (!document.hidden && !location.hash.startsWith('#s-')) home(); }, 60000);
+route();
 </script>
 </body>
 </html>

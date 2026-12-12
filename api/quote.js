@@ -15,7 +15,7 @@ async function resolve(word) {
   return (exact || ok[0])?.symbol;
 }
 
-async function quote(word) {
+export async function quote(word) {
   const symbol = await resolve(word);
   if (!symbol) throw new Error('not found');
   const { chart } = await get(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?range=1d&interval=5m`);
@@ -27,11 +27,16 @@ async function quote(word) {
     prev: m.chartPreviousClose,
     currency: symbol.startsWith('^') ? '' : m.currency,
     time: m.regularMarketTime * 1000,
+    high: m.regularMarketDayHigh,
+    low: m.regularMarketDayLow,
+    high52: m.fiftyTwoWeekHigh,
+    low52: m.fiftyTwoWeekLow,
+    volume: m.regularMarketVolume,
   };
 }
 
 export default async function handler(req, res) {
-  const words = String(req.query.s || '').split(',').filter(Boolean).slice(0, 8);
+  const words = String(req.query.s || '').split(',').filter(Boolean).slice(0, 20);
   const done = await Promise.allSettled(words.map(quote));
   const items = done.filter((d) => d.status === 'fulfilled').map((d) => d.value);
   res.setHeader('Cache-Control', 's-maxage=30');
