@@ -22,6 +22,10 @@ main{max-width:640px;margin:auto;padding:0 16px 40px}
 a{display:block;color:inherit;text-decoration:none;padding:14px 0 14px 12px;border-bottom:1px solid var(--line);border-left:3px solid transparent}
 a.fresh{border-left-color:var(--new)}
 small{display:block;color:var(--dim)}
+#quotes{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;padding:12px 0}
+.q{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-variant-numeric:tabular-nums}
+.q b{display:block;font-size:20px}
+.up{color:#14924a}.down{color:#d93636}
 </style>
 </head>
 <body>
@@ -35,7 +39,7 @@ small{display:block;color:var(--dim)}
   </form>
   <p id="status"></p>
 </header>
-<main id="list"></main>
+<main><section id="quotes" aria-label="股价"></section><div id="list"></div></main>
 <script>
 const $ = (id) => document.getElementById(id);
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
@@ -65,7 +69,39 @@ function tabs() {
   $('lang').textContent = lang === 'zh' ? 'EN' : '中文';
 }
 
+const PRICES = { '马股': '^KLSE,1155.KL,1023.KL,5347.KL', '美股': '^GSPC,^IXIC,AAPL,NVDA' };
+let priceTicket = 0;
+
+async function prices() {
+  const mine = ++priceTicket;
+  const line = (tag, text, cls = '') => {
+    const e = document.createElement(tag); e.textContent = text; e.className = cls; return e;
+  };
+  try {
+    const r = await fetch(`/api/quote?s=${encodeURIComponent(PRICES[tab] ?? tab)}`);
+    const { items } = await r.json();
+    if (mine !== priceTicket) return;
+    if (!items.length) throw 0;
+    $('quotes').replaceChildren(...items.map((x) => {
+      const card = line('div', '', 'q');
+      const diff = x.price - x.prev;
+      const pct = (diff / x.prev) * 100;
+      const sign = diff > 0 ? '+' : '';
+      card.append(
+        line('small', x.name),
+        line('b', `${x.currency} ${x.price.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 3 })}`),
+        line('span', `${sign}${diff.toFixed(2)} (${sign}${pct.toFixed(2)}%)`, diff > 0 ? 'up' : diff < 0 ? 'down' : ''),
+        line('small', `${x.symbol}，${new Date(x.time).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}`)
+      );
+      return card;
+    }));
+  } catch {
+    if (mine === priceTicket) $('quotes').replaceChildren(line('small', '暂时拿不到股价，请试英文名或股票代码'));
+  }
+}
+
 async function refresh() {
+  prices();
   const mine = ++ticket;
   const q = BASE[tab]?.[lang] ?? `"${tab}" ${lang === 'zh' ? '股' : 'stock'}`;
   $('status').textContent = '更新中…';
@@ -91,7 +127,7 @@ async function refresh() {
     if (mine === ticket) $('status').textContent = '抓取失败，请检查网络，一分钟后会重试';
   }
 }
-function switchView() { seen = new Set(); $('list').replaceChildren(); tabs(); refresh(); }
+function switchView() { seen = new Set(); $('list').replaceChildren(); $('quotes').replaceChildren(); tabs(); refresh(); }
 
 $('add').onsubmit = (e) => {
   e.preventDefault();
