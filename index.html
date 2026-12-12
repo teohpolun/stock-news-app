@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>股讯</title>
+<style>
+:root{color-scheme:light dark;--bg:#f3f6f8;--card:#fff;--ink:#14222e;--dim:#5d6f7d;--line:#d5dee5;--main:#0b5cab;--new:#e8a400}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1a24;--card:#172635;--ink:#e6eef4;--dim:#93a7b7;--line:#2a3d4f;--main:#6db3f2}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+header{position:sticky;top:0;background:var(--bg);padding:calc(env(safe-area-inset-top) + 12px) 16px 8px;border-bottom:1px solid var(--line)}
+h1{margin:0 0 8px;font-size:28px}
+nav{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px}
+button,input{font:inherit;color:inherit;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:6px 12px;white-space:nowrap}
+button[aria-pressed=true]{background:var(--main);border-color:var(--main);color:var(--bg);font-weight:600}
+form{display:flex;gap:8px}
+input{flex:1;min-width:0}
+#status{color:var(--dim);font-size:13px;margin:6px 0 0}
+main{max-width:640px;margin:auto;padding:0 16px 40px}
+a{display:block;color:inherit;text-decoration:none;padding:14px 0 14px 12px;border-bottom:1px solid var(--line);border-left:3px solid transparent}
+a.fresh{border-left-color:var(--new)}
+small{display:block;color:var(--dim)}
+</style>
+</head>
+<body>
+<header>
+  <h1>股讯</h1>
+  <nav id="tabs"></nav>
+  <form id="add">
+    <input id="word" placeholder="加自选股，如 Maybank、NVDA" aria-label="自选股名称">
+    <button>添加</button>
+    <button type="button" id="lang"></button>
+  </form>
+  <p id="status"></p>
+</header>
+<main id="list"></main>
+<script>
+const $ = (id) => document.getElementById(id);
+const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+
+const BASE = {
+  '马股': { zh: '马股 OR 大马交易所', en: 'Bursa Malaysia OR KLCI' },
+  '美股': { zh: '美股 OR 纳斯达克', en: 'Wall Street OR Nasdaq OR "S&P 500"' },
+};
+let watch = load('watch', []), lang = load('lang', 'zh'), tab = '马股';
+let seen = new Set(), ticket = 0;
+
+function tabs() {
+  $('tabs').replaceChildren(...[...Object.keys(BASE), ...watch].map((name) => {
+    const b = document.createElement('button');
+    const own = !BASE[name];
+    b.textContent = own && name === tab ? name + ' ✕' : name;
+    b.setAttribute('aria-pressed', name === tab);
+    b.onclick = () => {
+      if (own && name === tab) { // 再点一次自选股 = 删除
+        watch = watch.filter((w) => w !== name); save('watch', watch); tab = '马股';
+      } else tab = name;
+      switchView();
+    };
+    return b;
+  }));
+  $('lang').textContent = lang === 'zh' ? 'EN' : '中文';
+}
+
+async function refresh() {
+  const mine = ++ticket;
+  const q = BASE[tab]?.[lang] ?? `"${tab}" ${lang === 'zh' ? '股' : 'stock'}`;
+  $('status').textContent = '更新中…';
+  try {
+    const r = await fetch(`/api/news?lang=${lang}&q=${encodeURIComponent(q)}`);
+    if (!r.ok) throw 0;
+    const { items } = await r.json();
+    if (mine !== ticket) return;
+    const first = !seen.size;
+    $('list').replaceChildren(...items.map((n) => {
+      const a = document.createElement('a');
+      a.href = n.link.startsWith('https://') ? n.link : '#';
+      a.target = '_blank'; a.rel = 'noopener';
+      if (!first && !seen.has(n.link)) a.className = 'fresh';
+      const s = document.createElement('small');
+      s.textContent = `${n.source}，${new Date(n.time).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}`;
+      a.append(n.title, s);
+      return a;
+    }));
+    items.forEach((n) => seen.add(n.link));
+    $('status').textContent = items.length ? `${new Date().toLocaleTimeString('zh-CN')} 已更新` : '这 7 天没有相关新闻，换个名称试试';
+  } catch {
+    if (mine === ticket) $('status').textContent = '抓取失败，请检查网络，一分钟后会重试';
+  }
+}
+function switchView() { seen = new Set(); $('list').replaceChildren(); tabs(); refresh(); }
+
+$('add').onsubmit = (e) => {
+  e.preventDefault();
+  const w = $('word').value.trim();
+  if (!w) return;
+  if (!BASE[w] && !watch.includes(w)) { watch.push(w); save('watch', watch); }
+  tab = w; $('word').value = ''; switchView();
+};
+$('lang').onclick = () => { lang = lang === 'zh' ? 'en' : 'zh'; save('lang', lang); switchView(); };
+setInterval(() => { if (!document.hidden) refresh(); }, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+switchView();
+</script>
+</body>
+</html>
