@@ -15,11 +15,16 @@ async function resolve(word) {
   return (exact || ok[0])?.symbol;
 }
 
-export async function quote(word) {
+const STEP = { '1d': '5m', '5d': '30m', '1mo': '1d', '6mo': '1d', '1y': '1wk' };
+
+export async function quote(word, range = '1d') {
   const symbol = await resolve(word);
   if (!symbol) throw new Error('not found');
-  const { chart } = await get(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?range=1d&interval=5m`);
+  const { chart } = await get(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?range=${range}&interval=${STEP[range]}`);
   const m = chart.result[0].meta;
+  const closes = (chart.result[0].indicators.quote[0].close || []).filter((v) => v != null);
+  const skip = Math.ceil(closes.length / 80) || 1;
+  const spark = closes.filter((_, i) => i % skip === 0 || i === closes.length - 1);
   return {
     symbol,
     name: m.shortName || symbol,
@@ -27,6 +32,7 @@ export async function quote(word) {
     prev: m.chartPreviousClose,
     currency: symbol.startsWith('^') ? '' : m.currency,
     time: m.regularMarketTime * 1000,
+    spark,
     high: m.regularMarketDayHigh,
     low: m.regularMarketDayLow,
     high52: m.fiftyTwoWeekHigh,
@@ -37,7 +43,8 @@ export async function quote(word) {
 
 export default async function handler(req, res) {
   const words = String(req.query.s || '').split(',').filter(Boolean).slice(0, 20);
-  const done = await Promise.allSettled(words.map(quote));
+  const range = STEP[req.query.range] ? req.query.range : '1d';
+  const done = await Promise.allSettled(words.map((w) => quote(w, range)));
   const items = done.filter((d) => d.status === 'fulfilled').map((d) => d.value);
   res.setHeader('Cache-Control', 's-maxage=30');
   res.status(items.length ? 200 : 502).json({ items });
