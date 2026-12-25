@@ -42,7 +42,9 @@ small,.dim{color:var(--dim);font-size:13px}
 .ranges{display:flex;justify-content:space-between;margin-top:8px}
 .ranges button{padding:5px 14px;border-radius:14px;color:var(--dim)}
 .ranges button[aria-pressed=true]{background:var(--line);color:var(--ink);font-weight:700}
-#chart svg{display:block;width:100%;height:160px}
+#chart svg{display:block;width:100%;height:auto;touch-action:pan-y;user-select:none}
+#ohlc{min-height:20px;font-size:13px;font-variant-numeric:tabular-nums;margin-bottom:4px}
+.two{display:flex;gap:10px}.two .cta{flex:1}.cta.alt{background:var(--line);color:var(--ink)}
 .stats{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px}
 .stats b{display:block;font-variant-numeric:tabular-nums}
 .cta{display:block;width:100%;padding:12px;border-radius:12px;background:var(--accent);color:#fff;font-weight:700}
@@ -75,9 +77,9 @@ input{flex:1;min-width:0;background:var(--bg);border-radius:12px;padding:11px 14
   <section id="home"></section>
   <section id="detail" hidden>
     <div style="padding:8px 2px"><span class="big" id="dprice"></span><span id="dchg" style="font-weight:700"></span> <small id="dtime"></small></div>
-    <div class="card"><div id="chart"></div><div class="ranges" id="ranges"></div></div>
+    <div class="card"><div id="ohlc"></div><div id="chart"></div><div class="ranges" id="ranges"></div></div>
     <div class="card"><div class="stats" id="stats"></div></div>
-    <div class="card"><h2>涨跌分析与看法</h2><button class="cta" id="run">生成分析</button><p id="ai"></p><small>AI 只根据价格和新闻标题推测，可能出错，不是投资建议。</small></div>
+    <div class="card"><h2>涨跌分析与看法</h2><div class="two"><button class="cta" id="run">生成分析</button><button class="cta alt" id="speak">🔊 语音播报</button></div><p id="ai"></p><small>AI 只根据价格和新闻标题推测，可能出错，不是投资建议。</small></div>
     <div class="card"><h2>相关新闻</h2><div id="list"></div></div>
   </section>
 </main>
@@ -93,7 +95,7 @@ const api = async (path) => {
 };
 
 let watch = load('stocks', null) ?? [...new Set([...load('watch', []).map((w) => w.s ?? w), '1155.KL', '1023.KL', '5347.KL', 'AAPL', 'NVDA'])];
-let tab = '马股', ticket = 0, chartTicket = 0, range = '1d';
+let tab = '马股', ticket = 0, chartTicket = 0, range = '3mo', lastAI = '', lastNews = [], lastQuote = null, speaking = false;
 const isMY = (s) => /\.KL$|^\^KLSE$/i.test(s);
 const num = (n) => n?.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 3 }) ?? '-';
 const when = (t) => new Date(t).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
@@ -156,23 +158,69 @@ async function home() {
   }
 }
 
+const RANGES = [['1d', '分时'], ['5d', '5日'], ['3mo', '日K'], ['1y', '周K'], ['5y', '月K']];
+const NS = 'http://www.w3.org/2000/svg';
+const svgEl = (tag, attrs = {}, parent) => {
+  const e = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  parent?.append(e); return e;
+};
+
+function drawCandles(data, intraday) {
+  const W = 340, H = 220, VOL = 36, AX = 40, PAD = 4, plotH = H - VOL - 12;
+  const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}` });
+  const hi = Math.max(...data.map((d) => d.h)), lo = Math.min(...data.map((d) => d.l)), span = hi - lo || 1;
+  const y = (p) => 6 + ((hi - p) / span) * (plotH - 10);
+  const step = (W - AX - PAD) / data.length, bw = Math.max(1.6, step * 0.62), maxV = Math.max(...data.map((d) => d.v || 0)) || 1;
+  const cx = (i) => PAD + step * i + step / 2;
+  for (let g = 0; g < 4; g++) {
+    const p = hi - (span * g) / 3, yy = y(p);
+    svgEl('line', { x1: 0, x2: W - AX, y1: yy, y2: yy, stroke: 'var(--line)', 'stroke-width': 0.6 }, svg);
+    svgEl('text', { x: W - AX + 4, y: yy + 3, fill: 'var(--dim)', 'font-size': 9 }, svg).textContent = p.toFixed(span < 5 ? 3 : 2);
+  }
+  data.forEach((d, i) => {
+    const g = svgEl('g', { class: d.c >= d.o ? 'up' : 'down' }, svg), x = cx(i);
+    svgEl('line', { x1: x, x2: x, y1: y(d.h), y2: y(d.l), stroke: 'currentColor', 'stroke-width': 1 }, g);
+    svgEl('rect', { x: x - bw / 2, y: Math.min(y(d.o), y(d.c)), width: bw, height: Math.max(1, Math.abs(y(d.o) - y(d.c))), fill: 'currentColor' }, g);
+    const vh = ((d.v || 0) / maxV) * (VOL - 6);
+    svgEl('rect', { x: x - bw / 2, y: H - vh, width: bw, height: vh, fill: 'currentColor', 'fill-opacity': 0.45 }, g);
+  });
+  const cross = svgEl('line', { y1: 0, y2: H, stroke: 'var(--dim)', 'stroke-width': 0.8, 'stroke-dasharray': '3 3', visibility: 'hidden' }, svg);
+  const fmt = (t) => new Date(t).toLocaleString('zh-CN', intraday ? { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' } : { year: '2-digit', month: 'numeric', day: 'numeric' });
+  const show = (i) => {
+    const d = data[i], ro = $('ohlc');
+    ro.className = d.c >= d.o ? 'up' : 'down';
+    ro.textContent = `${fmt(d.t)}  开 ${num(d.o)}  高 ${num(d.h)}  低 ${num(d.l)}  收 ${num(d.c)}  量 ${(d.v || 0).toLocaleString('en', { notation: 'compact' })}`;
+  };
+  const move = (e) => {
+    const r = svg.getBoundingClientRect(), px = ((e.clientX - r.left) / r.width) * W;
+    const i = Math.max(0, Math.min(data.length - 1, Math.floor((px - PAD) / step)));
+    cross.setAttribute('x1', cx(i)); cross.setAttribute('x2', cx(i)); cross.setAttribute('visibility', 'visible'); show(i);
+  };
+  svg.addEventListener('pointermove', move); svg.addEventListener('pointerdown', move);
+  svg.addEventListener('pointerleave', () => { cross.setAttribute('visibility', 'hidden'); show(data.length - 1); });
+  show(data.length - 1);
+  return svg;
+}
+
 async function chart(s, r) {
   range = r; const mine = ++chartTicket;
-  $('ranges').replaceChildren(...[['1d', '1日'], ['5d', '5日'], ['1mo', '1月'], ['6mo', '6月'], ['1y', '1年']].map(([k, label]) => {
+  $('ranges').replaceChildren(...RANGES.map(([k, label]) => {
     const b = el('button', label); b.setAttribute('aria-pressed', k === r);
     b.onclick = () => chart(s, k);
     return b;
   }));
-  $('chart').replaceChildren(el('small', '加载中…'));
+  $('chart').replaceChildren(el('small', '加载中…')); $('ohlc').textContent = '';
   try {
-    const x = (await api(`/api/quote?s=${encodeURIComponent(s)}&range=${r}`)).items[0];
+    const x = (await api(`/api/quote?s=${encodeURIComponent(s)}&range=${r}${r === '1d' ? '' : '&candles=1'}`)).items[0];
     if (mine !== chartTicket) return;
-    $('chart').replaceChildren(spark(x.spark, tone(x.spark.at(-1) - x.spark[0]), 60, true));
+    if (r === '1d') $('chart').replaceChildren(spark(x.spark, tone(x.spark.at(-1) - x.spark[0]), 60, true), el('small', '分时走势（当日）'));
+    else $('chart').replaceChildren(drawCandles(x.candles, r === '5d'));
   } catch { $('chart').replaceChildren(el('small', '图表暂时无法显示')); }
 }
 
 async function detail(s) {
-  const mine = ++ticket;
+  const mine = ++ticket; stopVoice(); lastAI = ''; lastNews = []; range = '3mo';
   $('top1').hidden = true; $('top2').hidden = false; $('tabs').hidden = true;
   $('dname').textContent = s; $('dsym').textContent = ''; $('star').hidden = s.startsWith('^');
   for (const id of ['dprice', 'dchg', 'dtime', 'stats', 'list', 'ai']) $(id).replaceChildren();
@@ -180,6 +228,7 @@ async function detail(s) {
   try {
     const x = (await api(`/api/quote?s=${encodeURIComponent(s)}`)).items[0];
     if (mine !== ticket) return;
+    lastQuote = x;
     const c = tone(x.price - x.prev), d = x.price - x.prev;
     $('dname').textContent = x.name; $('dsym').textContent = x.symbol;
     $('dprice').textContent = num(x.price); $('dprice').className = `big ${c}`;
@@ -194,10 +243,11 @@ async function detail(s) {
     for (const [k, v] of [['最高', num(x.high)], ['最低', num(x.low)], ['昨收', num(x.prev)], ['成交量', x.volume?.toLocaleString('en') ?? '-'], ['52周最高', num(x.high52)], ['52周最低', num(x.low52)]]) {
       const cell = el('div'); cell.append(el('small', k), el('b', v)); $('stats').append(cell);
     }
-    chart(x.symbol, '1d');
+    chart(x.symbol, range);
     const q = `"${x.name.replace(/[,.]? (Inc|Corp|Corporation|Berhad|Bhd)\.?$/i, '')}"`;
     const { items } = await api(`/api/news?lang=zh&q=${encodeURIComponent(q)}`);
     if (mine !== ticket) return;
+    lastNews = items;
     $('list').replaceChildren(...items.slice(0, 20).map((n) => {
       const a = el('a', n.title, 'n');
       a.href = n.link.startsWith('https://') ? n.link : '#'; a.target = '_blank'; a.rel = 'noopener';
@@ -210,7 +260,38 @@ async function detail(s) {
   }
 }
 
+function stopVoice() {
+  speaking = false; $('speak').textContent = '🔊 语音播报';
+  if ('speechSynthesis' in window) speechSynthesis.cancel();
+}
+function say(text) {
+  const parts = text.replace(/[【】]/g, '').split(/(?<=[。！？\n])/).map((t) => t.trim()).filter(Boolean);
+  const voice = speechSynthesis.getVoices().find((v) => /^zh/i.test(v.lang));
+  parts.forEach((t, i) => {
+    const u = new SpeechSynthesisUtterance(t);
+    u.lang = 'zh-CN'; if (voice) u.voice = voice;
+    if (i === parts.length - 1) u.onend = u.onerror = stopVoice;
+    speechSynthesis.speak(u);
+  });
+}
+$('speak').onclick = async () => {
+  if (!('speechSynthesis' in window)) { $('ai').textContent = '这个浏览器不支持语音播报'; return; }
+  if (speaking) return stopVoice();
+  speaking = true; $('speak').textContent = '⏹ 停止';
+  speechSynthesis.speak(new SpeechSynthesisUtterance(''));
+  const s = current();
+  if (!lastAI) {
+    try { lastAI = (await api(`/api/analyze?s=${encodeURIComponent(s)}`)).text; $('ai').textContent = lastAI; $('run').hidden = true; } catch { lastAI = ''; }
+  }
+  if (!speaking || s !== current()) return;
+  const q = lastQuote, d = q.price - q.prev;
+  const head = `${q.name}，现价${num(q.price)}，${d >= 0 ? '上涨' : '下跌'}百分之${Math.abs((d / q.prev) * 100).toFixed(2)}。`;
+  const news = lastNews.slice(0, 5).map((n, i) => `第${i + 1}条，${n.title}`).join('。');
+  say(head + (lastAI || '暂时没有分析。') + '最新新闻。' + (news || '这几天没有相关新闻。'));
+};
+
 function route() {
+  stopVoice();
   const s = location.hash.startsWith('#s-') ? current() : '';
   $('home').hidden = !!s; $('detail').hidden = !s;
   scrollTo(0, 0);
@@ -222,7 +303,7 @@ $('run').onclick = async () => {
   $('run').disabled = true; $('ai').textContent = '分析中…';
   try {
     const { text } = await api(`/api/analyze?s=${encodeURIComponent(s)}`);
-    if (s === current()) { $('ai').textContent = text; $('run').hidden = true; }
+    if (s === current()) { lastAI = text; $('ai').textContent = text; $('run').hidden = true; }
   } catch (e) {
     if (s === current()) { $('ai').textContent = e.message || '分析失败，请稍后再试'; $('run').disabled = false; }
   }

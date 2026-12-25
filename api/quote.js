@@ -15,14 +15,17 @@ async function resolve(word) {
   return (exact || ok[0])?.symbol;
 }
 
-const STEP = { '1d': '5m', '5d': '30m', '1mo': '1d', '6mo': '1d', '1y': '1wk' };
+const STEP = { '1d': '5m', '5d': '30m', '1mo': '1d', '3mo': '1d', '6mo': '1d', '1y': '1wk', '5y': '1mo' };
 
-export async function quote(word, range = '1d') {
+export async function quote(word, range = '1d', withCandles = false) {
   const symbol = await resolve(word);
   if (!symbol) throw new Error('not found');
   const { chart } = await get(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?range=${range}&interval=${STEP[range]}`);
   const m = chart.result[0].meta;
   const closes = (chart.result[0].indicators.quote[0].close || []).filter((v) => v != null);
+  const r0 = chart.result[0], k = r0.indicators.quote[0];
+  const candles = withCandles ? (r0.timestamp || []).map((t, i) => ({ t: t * 1000, o: k.open[i], h: k.high[i], l: k.low[i], c: k.close[i], v: k.volume[i] }))
+    .filter((d) => [d.o, d.h, d.l, d.c].every((v) => v != null)).slice(-120) : undefined;
   const skip = Math.ceil(closes.length / 80) || 1;
   const spark = closes.filter((_, i) => i % skip === 0 || i === closes.length - 1);
   return {
@@ -33,6 +36,7 @@ export async function quote(word, range = '1d') {
     currency: symbol.startsWith('^') ? '' : m.currency,
     time: m.regularMarketTime * 1000,
     spark,
+    candles,
     high: m.regularMarketDayHigh,
     low: m.regularMarketDayLow,
     high52: m.fiftyTwoWeekHigh,
@@ -44,7 +48,7 @@ export async function quote(word, range = '1d') {
 export default async function handler(req, res) {
   const words = String(req.query.s || '').split(',').filter(Boolean).slice(0, 20);
   const range = STEP[req.query.range] ? req.query.range : '1d';
-  const done = await Promise.allSettled(words.map((w) => quote(w, range)));
+  const done = await Promise.allSettled(words.map((w) => quote(w, range, req.query.candles === '1')));
   const items = done.filter((d) => d.status === 'fulfilled').map((d) => d.value);
   res.setHeader('Cache-Control', 's-maxage=30');
   res.status(items.length ? 200 : 502).json({ items });
