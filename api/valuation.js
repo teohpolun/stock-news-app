@@ -73,8 +73,11 @@ export default async function handler(req, res) {
     const scored = signals.filter((x) => x.scored);
     const avg = scored.length ? scored.reduce((a, x) => a + x.tone, 0) / scored.length : 0;
     const verdict = scored.length < 2 ? 'unknown' : avg >= 0.4 ? 'under' : avg <= -0.4 ? 'over' : 'fair';
+    const fairs = [graham, target].filter((n) => n > 0);
+    const value = fairs.length ? fairs.reduce((a, b) => a + b) / fairs.length : null;
+    const fair = { value, graham, target, buyBelow: value ? value * 0.85 : null, margin: value && price ? (value / price - 1) * 100 : null };
     res.setHeader('Cache-Control', 's-maxage=3600');
-    res.json({ verdict, avg, count: scored.length, signals, fair: { graham, target }, price });
+    res.json({ verdict, avg, count: scored.length, signals, fair, price, currency: raw(d.price?.currency) });
   } catch (e) {
     console.error(e);
     res.status(502).json({ error: '暂时拿不到估值数据' });

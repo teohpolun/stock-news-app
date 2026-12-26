@@ -7,66 +7,84 @@
 <meta name="theme-color" content="#0b0e14">
 <title>股讯</title>
 <style>
-:root{color-scheme:dark light;--bg:#0b0e14;--card:#151a23;--ink:#eef2f7;--dim:#8b97a8;--line:#232b38;--up:#16c784;--down:#ff4d5e;--accent:#3d7bff}
-@media(prefers-color-scheme:light){:root{--bg:#f3f5f9;--card:#fff;--ink:#121826;--dim:#6b778a;--line:#e3e8f0;--up:#0e9f64;--down:#e5384a}}
+:root{color-scheme:dark light;--bg:#080b13;--card:#131a28;--card2:#1b2438;--ink:#f1f4fa;--dim:#8f9bb0;--line:#243049;--up:#19d38c;--down:#ff5a6a;--accent:#4f8cff;--accent2:#8b5cf6;--glow:#2b4fd655;--shadow:0 10px 28px #0007;--r:22px}
+@media(prefers-color-scheme:light){:root{--bg:#edf1fa;--card:#fff;--card2:#f4f7fe;--ink:#111a2e;--dim:#6a768c;--line:#e2e8f4;--up:#0fa968;--down:#e5364b;--glow:#a9c4ff88;--shadow:0 10px 28px #1b2a5018}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
-.wrap{max-width:640px;margin:auto;padding:0 14px}
+body{margin:0;color:var(--ink);font:16px/1.45 ui-rounded,"SF Pro Rounded","PingFang SC","Microsoft YaHei",system-ui,sans-serif;background:radial-gradient(900px 340px at 50% -80px,var(--glow),transparent) no-repeat,var(--bg);min-height:100vh}
+.wrap{max-width:640px;margin:auto;padding:0 16px}
 button,input{font:inherit;color:inherit;border:0;background:none;padding:0}
-button{cursor:pointer}
-header{position:sticky;top:0;z-index:5;background:var(--bg);padding-top:env(safe-area-inset-top)}
-.bar{display:flex;align-items:center;justify-content:space-between;height:52px}
-h1{margin:0;font-size:24px;letter-spacing:1px}
-.icon{width:38px;height:38px;border-radius:50%;background:var(--card);font-size:20px;line-height:38px;text-align:center}
+button{cursor:pointer;transition:transform .15s,opacity .15s,background .2s}
+button:active{transform:scale(.96)}
+header{position:sticky;top:0;z-index:5;padding-top:env(safe-area-inset-top);background:color-mix(in srgb,var(--bg) 72%,transparent);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+.bar{display:flex;align-items:center;justify-content:space-between;height:58px}
+h1{margin:0;font-size:26px;font-weight:800;letter-spacing:2px;background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.icon{width:42px;height:42px;border-radius:50%;background:var(--card);box-shadow:var(--shadow);border:1px solid var(--line);font-size:20px;line-height:40px;text-align:center}
 .mid{text-align:center;min-width:0}.mid b,.mid small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-nav{display:flex;gap:26px;border-bottom:1px solid var(--line)}
-nav button{padding:8px 2px 10px;font-size:17px;color:var(--dim);border-bottom:3px solid transparent}
-nav button[aria-pressed=true]{color:var(--ink);font-weight:700;border-color:var(--accent)}
+nav{display:flex;gap:4px;padding:4px;margin-bottom:6px;background:var(--card);border:1px solid var(--line);border-radius:999px}
+nav button{flex:1;padding:9px 0;border-radius:999px;font-size:16px;color:var(--dim)}
+nav button[aria-pressed=true]{color:#fff;font-weight:700;background:linear-gradient(135deg,var(--accent),var(--accent2));box-shadow:0 6px 16px var(--glow)}
 small,.dim{color:var(--dim);font-size:13px}
 .up{color:var(--up)}.down{color:var(--down)}
-.hero{display:flex;gap:10px;margin:14px 0}
-.idx{flex:1;min-width:0;background:var(--card);border-radius:14px;padding:12px;text-align:left}
-.idx b{display:block;font-size:22px;font-variant-numeric:tabular-nums;margin-top:2px}
-.idx svg{display:block;width:100%;height:36px;margin-top:6px}
-.head{display:flex;justify-content:space-between;padding:6px 4px;color:var(--dim);font-size:13px}
-.row{display:grid;grid-template-columns:minmax(0,1fr) 72px 96px;align-items:center;gap:10px;width:100%;text-align:left;padding:13px 4px;border-bottom:1px solid var(--line)}
+.hero{display:flex;gap:12px;margin:14px 0}
+.idx{flex:1;min-width:0;text-align:left;padding:14px;border-radius:var(--r);border:1px solid var(--line);background:linear-gradient(160deg,var(--card2),var(--card));box-shadow:var(--shadow)}
+.idx b{display:block;font-size:23px;font-variant-numeric:tabular-nums;margin-top:2px}
+.idx svg{display:block;width:100%;height:38px;margin-top:8px}
+.head{display:flex;justify-content:space-between;padding:6px 8px;color:var(--dim);font-size:13px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 72px 98px;align-items:center;gap:10px;width:100%;text-align:left;padding:14px 16px;margin-bottom:10px;border-radius:20px;background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow)}
 .row b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .row svg{width:72px;height:30px}
-.r{text-align:right;font-variant-numeric:tabular-nums}
+.r{display:flex;flex-direction:column;align-items:flex-end;gap:3px;font-variant-numeric:tabular-nums}
 .r b{font-size:17px}
-.pill{display:inline-block;min-width:74px;margin-top:2px;padding:2px 8px;border-radius:6px;color:#fff;font-size:14px;font-weight:700;text-align:center}
+.pill{display:inline-block;min-width:76px;margin-top:3px;padding:3px 10px;border-radius:999px;color:#fff;font-size:14px;font-weight:700;text-align:center}
 .pill.up{background:var(--up)}.pill.down{background:var(--down)}.pill.flat{background:var(--dim)}
-.big{display:block;font-size:40px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
-.card{background:var(--card);border-radius:14px;padding:14px;margin:12px 0}
-.card h2{margin:0 0 10px;font-size:17px}
-.ranges{display:flex;justify-content:space-between;margin-top:8px}
-.ranges button{padding:5px 14px;border-radius:14px;color:var(--dim)}
-.ranges button[aria-pressed=true]{background:var(--line);color:var(--ink);font-weight:700}
+.big{display:inline-block;font-size:42px;font-weight:800;line-height:1.15;font-variant-numeric:tabular-nums;border-radius:14px;padding:0 6px;margin-left:-6px}
+@keyframes fl{from{background:var(--flash)}to{background:transparent}}
+.flash-up{--flash:#19d38c55;animation:fl 1s ease-out}.flash-down{--flash:#ff5a6a55;animation:fl 1s ease-out}
+.live{display:flex;align-items:center;gap:6px;margin-top:4px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--up);box-shadow:0 0 0 0 var(--up);animation:pulse 1.8s infinite}
+@keyframes pulse{70%{box-shadow:0 0 0 8px #0000}100%{box-shadow:0 0 0 0 #0000}}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:26px;padding:16px;margin:14px 0;box-shadow:var(--shadow);animation:rise .4s ease both}
+.card h2{margin:0 0 12px;font-size:17px}
+.ranges{display:flex;justify-content:space-between;gap:4px;margin-top:10px;padding:4px;background:var(--bg);border-radius:999px}
+.ranges button{flex:1;padding:6px 0;border-radius:999px;color:var(--dim);font-size:14px}
+.ranges button[aria-pressed=true]{background:var(--card2);color:var(--ink);font-weight:700;box-shadow:0 2px 8px #0003}
 #chart svg{display:block;width:100%;height:auto;touch-action:pan-y;user-select:none}
-#ohlc{min-height:20px;font-size:13px;font-variant-numeric:tabular-nums;margin-bottom:4px}
-.two{display:flex;gap:10px}.two .cta{flex:1}.cta.alt{background:var(--line);color:var(--ink)}
-.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px}
+#dchg{display:inline-block;margin-left:6px;font-size:17px;font-weight:700}
+#dtime{display:block;margin-top:2px}
+#ohlc{min-height:20px;font-size:12px;font-variant-numeric:tabular-nums;margin-bottom:6px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:14px 16px}
 .stats b{display:block;font-variant-numeric:tabular-nums}
-.cta{display:block;width:100%;padding:12px;border-radius:12px;background:var(--accent);color:#fff;font-weight:700}
+.cta{display:block;width:100%;padding:13px;border-radius:16px;color:#fff;font-weight:700;background:linear-gradient(135deg,var(--accent),var(--accent2));box-shadow:0 8px 20px var(--glow)}
 .cta:disabled{opacity:.6}
-#ai{white-space:pre-wrap;margin:10px 0 6px}
-a.n{display:block;color:inherit;text-decoration:none;padding:12px 0;border-bottom:1px solid var(--line)}
+.two{display:flex;gap:10px}.two .cta{flex:1}
+.cta.alt{background:var(--card2);color:var(--ink);box-shadow:none;border:1px solid var(--line)}
+#ai{white-space:pre-wrap;margin:12px 0 8px}
+a.n{display:block;color:inherit;text-decoration:none;padding:13px 0;border-bottom:1px solid var(--line)}
 a.n:last-child{border:0}
-dialog{width:min(440px,calc(100% - 28px));border:0;border-radius:18px;padding:18px;background:var(--card);color:var(--ink)}
-dialog::backdrop{background:#000a}
+dialog{width:min(440px,calc(100% - 28px));border:1px solid var(--line);border-radius:28px;padding:20px;background:var(--card);color:var(--ink);box-shadow:var(--shadow)}
+dialog::backdrop{background:#000a;-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
 dialog h2{margin:0;font-size:20px}
 form{display:flex;gap:8px;margin:14px 0 8px}
-input{flex:1;min-width:0;background:var(--bg);border-radius:12px;padding:11px 14px}
-.add{background:var(--accent);color:#fff;border-radius:12px;padding:0 18px;font-weight:700}
+input{flex:1;min-width:0;background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:12px 16px;outline:none}
+input:focus{border-color:var(--accent)}
+.add{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;border-radius:16px;padding:0 20px;font-weight:700}
 #msg{min-height:1.4em;color:var(--dim);font-size:14px;margin:0}
 #verdict{display:flex;align-items:center;gap:12px}
-#verdict b{font-size:26px}
-.gauge{position:relative;height:10px;border-radius:5px;margin:14px 2px 6px;background:linear-gradient(90deg,var(--up),var(--dim),var(--down))}
-.gauge i{position:absolute;top:-4px;width:6px;height:18px;border-radius:3px;background:var(--ink);transform:translateX(-50%)}
+#verdict b{font-size:28px}
+.entry{background:var(--card2);border:1px solid var(--line);border-radius:18px;padding:12px 14px;margin-top:10px}
+.entry b,.entry small{display:block}.entry b{font-size:18px;margin:3px 0}
+.gauge{position:relative;height:12px;border-radius:999px;margin:18px 2px 8px;background:linear-gradient(90deg,var(--up),var(--dim),var(--down))}
+.gauge i{position:absolute;top:-4px;width:20px;height:20px;border-radius:50%;background:#fff;border:3px solid var(--accent);box-shadow:0 2px 8px #0005;transform:translateX(-50%)}
 .ends{display:flex;justify-content:space-between}
-.sig{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
+.sig{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-top:1px solid var(--line)}
 .sig b{display:block}.sig .r{white-space:nowrap}
 .tag{font-size:13px;font-weight:700}
+.calc{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.calc label{display:block;min-width:0}.calc input{width:100%;margin-top:4px}
+#divbox small,.drow b{display:block}
+#divbox .calc small{margin-bottom:0}
+.drow{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -84,10 +102,11 @@ input{flex:1;min-width:0;background:var(--bg);border-radius:12px;padding:11px 14
 <main class="wrap" style="padding-bottom:48px">
   <section id="home"></section>
   <section id="detail" hidden>
-    <div style="padding:8px 2px"><span class="big" id="dprice"></span><span id="dchg" style="font-weight:700"></span> <small id="dtime"></small></div>
+    <div style="padding:8px 2px"><span class="big" id="dprice"></span><span id="dchg" style="font-weight:700"></span> <small id="dtime"></small><div class="live"><span class="dot"></span><small id="livetxt">连接中…</small></div></div>
     <div class="card"><div id="ohlc"></div><div id="chart"></div><div class="ranges" id="ranges"></div></div>
     <div class="card"><div class="stats" id="stats"></div></div>
     <div class="card" id="valcard"><h2>估值评估：低估还是高估</h2><div id="val"><small>加载中…</small></div></div>
+    <div class="card" id="divcard"><h2>股息：能领多少</h2><div id="divbox"><small>加载中…</small></div></div>
     <div class="card"><h2>涨跌分析与看法</h2><div class="two"><button class="cta" id="run">生成分析</button><button class="cta alt" id="speak">🔊 语音播报</button></div><p id="ai"></p><small>AI 只根据价格和新闻标题推测，可能出错，不是投资建议。</small></div>
     <div class="card"><h2>相关新闻</h2><div id="list"></div></div>
   </section>
@@ -206,8 +225,10 @@ function drawCandles(data, intraday) {
     const i = Math.max(0, Math.min(data.length - 1, Math.floor((px - PAD) / step)));
     cross.setAttribute('x1', cx(i)); cross.setAttribute('x2', cx(i)); cross.setAttribute('visibility', 'visible'); show(i);
   };
-  svg.addEventListener('pointermove', move); svg.addEventListener('pointerdown', move);
-  svg.addEventListener('pointerleave', () => { cross.setAttribute('visibility', 'hidden'); show(data.length - 1); });
+  svg.addEventListener('pointermove', move); svg.addEventListener('pointerdown', move); svg.addEventListener('pointerenter', () => { touching = true; });
+  svg.addEventListener('pointerleave', () => { touching = false; cross.setAttribute('visibility', 'hidden'); show(data.length - 1); });
+  svg.addEventListener('pointerup', (e) => { if (e.pointerType !== 'mouse') touching = false; });
+  svg.addEventListener('pointercancel', () => { touching = false; });
   show(data.length - 1);
   return svg;
 }
@@ -224,7 +245,7 @@ async function chart(s, r) {
     const x = (await api(`/api/quote?s=${encodeURIComponent(s)}&range=${r}${r === '1d' ? '' : '&candles=1'}`)).items[0];
     if (mine !== chartTicket) return;
     if (r === '1d') $('chart').replaceChildren(spark(x.spark, tone(x.spark.at(-1) - x.spark[0]), 60, true), el('small', '分时走势（当日）'));
-    else $('chart').replaceChildren(drawCandles(x.candles, r === '5d'));
+    else { lastSig = JSON.stringify(x.candles.at(-1)) + x.candles.length; $('chart').replaceChildren(drawCandles(x.candles, r === '5d')); }
   } catch { $('chart').replaceChildren(el('small', '图表暂时无法显示')); }
 }
 
@@ -236,9 +257,22 @@ async function valuation(s, mine) {
   try {
     const v = await api(`/api/valuation?s=${encodeURIComponent(s)}`);
     if (mine !== ticket) return;
-    const [label, cls] = VERDICT[v.verdict];
+    const [, cls] = VERDICT[v.verdict];
+    const ANSWER = { under: '被低估了', fair: '不算低估，估值合理', over: '偏高估，价格偏贵', unknown: '数据不足，无法判断' };
+    const q = el('small', '这只股票现在被低估吗？');
     const head = el('div', '', ''); head.id = 'verdict';
-    head.append(el('b', label, cls), el('small', v.verdict === 'unknown' ? '可用指标太少，无法判断' : `综合 ${v.count} 项指标`));
+    head.append(el('b', ANSWER[v.verdict], cls));
+    const f = v.fair, cur = v.currency || '';
+    const entry = el('div', '', 'entry');
+    if (f.value) {
+      const parts = [f.graham > 0 && '格雷厄姆合理价', f.target > 0 && '分析师目标价'].filter(Boolean).join('和');
+      const gap = (v.price / f.buyBelow - 1) * 100;
+      entry.append(
+        el('small', `合理价参考约 ${cur} ${num(f.value)}（${parts}的平均）`),
+        el('b', `参考入场价：${num(f.buyBelow)} 以下`),
+        el('small', `比合理价低 15% 才算有安全边际。现价 ${num(v.price)}：${gap <= 0 ? '已经在这个区间内' : `还比这个价格高 ${gap.toFixed(1)}%`}`),
+      );
+    } else entry.append(el('small', '缺少目标价和盈利数据，算不出参考入场价'));
     const gauge = el('div', '', 'gauge'), mark = el('i');
     mark.style.left = `${v.verdict === 'unknown' ? 50 : ((1 - v.avg) / 2) * 100}%`; gauge.append(mark);
     const ends = el('div', '', 'ends'); ends.append(el('small', '低估'), el('small', '合理'), el('small', '高估'));
@@ -249,9 +283,94 @@ async function valuation(s, mine) {
       r.append(el('b', x.value), el('span', tag[0], `tag ${tag[1]}`));
       row.append(l, r); return row;
     });
-    $('val').replaceChildren(head, gauge, ends, ...rows, el('small', '用简单规则估算，成长股、银行股和亏损公司可能不准。不是投资建议，买卖前请自己研究。'));
+    $('val').replaceChildren(q, head, entry, gauge, ends, ...rows, el('small', '这只是从估值角度看，没有考虑股价趋势、业绩变化和你自己的风险承受度。用简单规则估算，成长股、银行股和亏损公司可能不准。不是买卖建议，买卖前请自己研究。'));
   } catch (e) {
     if (mine === ticket) $('val').replaceChildren(el('small', e.message || '暂时拿不到估值数据'));
+  }
+}
+
+let live = null, touching = false, lastSig = '';
+function paint(x, isLive) {
+  const d = x.price - x.prev, c = tone(d);
+  const flash = isLive && lastQuote && lastQuote.price !== x.price ? (x.price > lastQuote.price ? 'flash-up' : 'flash-down') : '';
+  lastQuote = x;
+  $('dprice').textContent = num(x.price); $('dprice').className = `big ${c}`;
+  if (flash) { void $('dprice').offsetWidth; $('dprice').classList.add(flash); }
+  $('dchg').textContent = `${d > 0 ? '+' : ''}${d.toFixed(2)}  ${pct(x)}`; $('dchg').className = c;
+  $('dtime').textContent = `${x.currency} 报价 ${when(x.time)}`;
+  $('stats').replaceChildren(...[['最高', num(x.high)], ['最低', num(x.low)], ['昨收', num(x.prev)], ['成交量', x.volume ? x.volume.toLocaleString('en') : '-'], ['52周最高', num(x.high52)], ['52周最低', num(x.low52)]].map(([k, v]) => {
+    const cell = el('div'); cell.append(el('small', k), el('b', v)); return cell;
+  }));
+  const stale = Date.now() - x.time > 20 * 60e3;
+  $('livetxt').textContent = `实时刷新 ${new Date().toLocaleTimeString('zh-CN')}${stale ? ' · 休市或数据延迟' : ''}`;
+}
+function stopLive() { clearInterval(live); live = null; }
+function startLive(s) {
+  stopLive();
+  live = setInterval(async () => {
+    if (document.hidden || touching || s !== current()) return;
+    try {
+      const r = range;
+      const [q, k] = await Promise.all([
+        api(`/api/quote?s=${encodeURIComponent(s)}`),
+        r === '1d' ? null : api(`/api/quote?s=${encodeURIComponent(s)}&range=${r}&candles=1`),
+      ]);
+      if (s !== current()) return;
+      paint(q.items[0], true);
+      const data = k ? k.items[0].candles : null, sig = data ? JSON.stringify(data.at(-1)) + data.length : '';
+      if (data && !touching && r === range && sig !== lastSig) { lastSig = sig; $('chart').replaceChildren(drawCandles(data, r === '5d')); }
+      if (r === '1d' && !touching) $('chart').replaceChildren(spark(q.items[0].spark, tone(q.items[0].spark.at(-1) - q.items[0].spark[0]), 60, true), el('small', '分时走势（当日）'));
+    } catch { $('livetxt').textContent = '刷新失败，稍后重试'; }
+  }, 15000);
+}
+
+async function dividends(s, mine) {
+  $('divcard').hidden = s.startsWith('^');
+  if ($('divcard').hidden) return;
+  $('divbox').replaceChildren(el('small', '加载中…'));
+  try {
+    const d = await api(`/api/dividend?s=${encodeURIComponent(s)}`);
+    if (mine !== ticket) return;
+    const cur = d.currency || '', us = !/\.KL$/i.test(s), key = `div:${d.symbol}`;
+    const saved = load(key, { shares: 1000, cost: '' });
+    const top = el('div'), big = el('b', d.ttm > 0 ? `${d.yieldPct.toFixed(2)}%` : '没有派息', d.ttm > 0 ? 'up' : 'dim');
+    big.style.fontSize = '32px';
+    top.append(el('small', '近 12 个月股息率（每年派息 ÷ 现价）'), big);
+    if (d.ttm > 0) {
+      top.append(el('small', `近 12 个月每股派息 ${cur} ${d.ttm.toFixed(3)}，共 ${d.count} 次`));
+      if (d.prevTotal > 0) {
+        const g = (d.ttm / d.prevTotal - 1) * 100;
+        top.append(el('small', `比前一年${g >= 0 ? '多' : '少'}派 ${Math.abs(g).toFixed(1)}%`));
+      }
+    } else top.append(el('small', '近 12 个月没有查到派息记录'));
+    const sh = el('input'), co = el('input');
+    for (const [i, ph] of [[sh, '例如 1000'], [co, '选填，例如 9.50']]) { i.type = 'number'; i.inputMode = 'decimal'; i.min = '0'; i.placeholder = ph; }
+    sh.value = saved.shares; co.value = saved.cost;
+    const l1 = el('label'), l2 = el('label');
+    l1.append(el('small', '你持有的股数'), sh); l2.append(el('small', '你的买入成本价'), co);
+    const calc = el('div', '', 'calc'); calc.append(l1, l2);
+    const out = el('div', '', 'entry'), list = el('div');
+    const update = () => {
+      const n = Math.max(0, parseFloat(sh.value) || 0), cost = parseFloat(co.value) || 0;
+      save(key, { shares: sh.value, cost: co.value });
+      const year = n * d.ttm, each = d.count ? year / d.count : 0;
+      const lines = [el('small', `按近 12 个月的派息，持有 ${n.toLocaleString('en')} 股`), el('b', `一年大约领 ${cur} ${year.toFixed(2)}`)];
+      if (d.count) lines.push(el('small', `平均每次约 ${cur} ${each.toFixed(2)}，一年 ${d.count} 次`));
+      if (cost > 0 && d.ttm > 0) lines.push(el('small', `按你的成本价 ${num(cost)} 算，成本股息率 ${((d.ttm / cost) * 100).toFixed(2)}%`));
+      if (us && year > 0) lines.push(el('small', `美股股息通常会被预扣税，若按 30% 估算，实收约 ${cur} ${(year * 0.7).toFixed(2)}（以你的券商为准）`));
+      out.replaceChildren(...lines);
+      list.replaceChildren(...d.history.slice(0, 8).map((h) => {
+        const row = el('div', '', 'drow'), l = el('span'), r = el('span', '', 'r');
+        l.append(el('b', new Date(h.t).toLocaleDateString('zh-CN', { year: 'numeric', month: 'numeric', day: 'numeric' })), el('small', '除息日'));
+        r.append(el('b', `${cur} ${h.amount.toFixed(3)}`), el('small', n ? `你可得 ${cur} ${(n * h.amount).toFixed(2)}` : '每股'));
+        row.append(l, r); return row;
+      }));
+    };
+    sh.oninput = co.oninput = update; update();
+    $('divbox').replaceChildren(top, calc, out, ...(d.history.length ? [el('small', '最近的派息记录'), list] : []),
+      el('small', '“除息日”前一天还持有股票，才能领到这次股息。过去的派息不代表以后一定会派，公司可以随时减少或取消。实际金额以公司公告和券商为准。'));
+  } catch (e) {
+    if (mine === ticket) $('divbox').replaceChildren(el('small', e.message || '暂时拿不到股息数据'));
   }
 }
 
@@ -264,22 +383,15 @@ async function detail(s) {
   try {
     const x = (await api(`/api/quote?s=${encodeURIComponent(s)}`)).items[0];
     if (mine !== ticket) return;
-    lastQuote = x;
-    const c = tone(x.price - x.prev), d = x.price - x.prev;
     $('dname').textContent = x.name; $('dsym').textContent = x.symbol;
-    $('dprice').textContent = num(x.price); $('dprice').className = `big ${c}`;
-    $('dchg').textContent = `${d > 0 ? '+' : ''}${d.toFixed(2)}  ${pct(x)}`; $('dchg').className = c;
-    $('dtime').textContent = `${x.currency} ${when(x.time)}`;
+    paint(x);
     const star = () => { $('star').textContent = watch.includes(x.symbol) ? '★' : '☆'; };
     star();
     $('star').onclick = () => {
       watch = watch.includes(x.symbol) ? watch.filter((w) => w !== x.symbol) : [...watch, x.symbol];
       save('stocks', watch); star();
     };
-    for (const [k, v] of [['最高', num(x.high)], ['最低', num(x.low)], ['昨收', num(x.prev)], ['成交量', x.volume ? x.volume.toLocaleString('en') : '-'], ['52周最高', num(x.high52)], ['52周最低', num(x.low52)]]) {
-      const cell = el('div'); cell.append(el('small', k), el('b', v)); $('stats').append(cell);
-    }
-    chart(x.symbol, range); valuation(x.symbol, mine);
+    chart(x.symbol, range); valuation(x.symbol, mine); dividends(x.symbol, mine); startLive(x.symbol);
     const q = `"${x.name.replace(/[,.]? (Inc|Corp|Corporation|Berhad|Bhd)\.?$/i, '')}"`;
     const { items } = await api(`/api/news?lang=zh&q=${encodeURIComponent(q)}`);
     if (mine !== ticket) return;
@@ -327,7 +439,7 @@ $('speak').onclick = async () => {
 };
 
 function route() {
-  stopVoice();
+  stopVoice(); stopLive(); touching = false;
   const s = location.hash.startsWith('#s-') ? current() : '';
   $('home').hidden = !!s; $('detail').hidden = !s;
   scrollTo(0, 0);

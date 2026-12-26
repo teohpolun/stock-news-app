@@ -50,6 +50,6 @@ export default async function handler(req, res) {
   const range = STEP[req.query.range] ? req.query.range : '1d';
   const done = await Promise.allSettled(words.map((w) => quote(w, range, req.query.candles === '1')));
   const items = done.filter((d) => d.status === 'fulfilled').map((d) => d.value);
-  res.setHeader('Cache-Control', 's-maxage=30');
+  res.setHeader('Cache-Control', 's-maxage=10');
   res.status(items.length ? 200 : 502).json({ items });
 }
