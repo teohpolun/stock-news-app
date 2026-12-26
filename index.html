@@ -106,7 +106,7 @@ const api = async (path) => {
 let watch = load('stocks', null) ?? [...new Set([...load('watch', []).map((w) => w.s ?? w), '1155.KL', '1023.KL', '5347.KL', 'AAPL', 'NVDA'])];
 let tab = '马股', ticket = 0, chartTicket = 0, range = '3mo', lastAI = '', lastNews = [], lastQuote = null, speaking = false;
 const isMY = (s) => /\.KL$|^\^KLSE$/i.test(s);
-const num = (n) => n?.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 3 }) ?? '-';
+const num = (n) => !n ? '-' : n.toLocaleString('en', { minimumFractionDigits: 2, maximumFractionDigits: 3 }) ?? '-';
 const when = (t) => new Date(t).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 const current = () => decodeURIComponent(location.hash.slice(3));
 const tone = (d) => (d > 0 ? 'up' : d < 0 ? 'down' : 'flat');
@@ -276,7 +276,7 @@ async function detail(s) {
       watch = watch.includes(x.symbol) ? watch.filter((w) => w !== x.symbol) : [...watch, x.symbol];
       save('stocks', watch); star();
     };
-    for (const [k, v] of [['最高', num(x.high)], ['最低', num(x.low)], ['昨收', num(x.prev)], ['成交量', x.volume?.toLocaleString('en') ?? '-'], ['52周最高', num(x.high52)], ['52周最低', num(x.low52)]]) {
+    for (const [k, v] of [['最高', num(x.high)], ['最低', num(x.low)], ['昨收', num(x.prev)], ['成交量', x.volume ? x.volume.toLocaleString('en') : '-'], ['52周最高', num(x.high52)], ['52周最低', num(x.low52)]]) {
       const cell = el('div'); cell.append(el('small', k), el('b', v)); $('stats').append(cell);
     }
     chart(x.symbol, range); valuation(x.symbol, mine);

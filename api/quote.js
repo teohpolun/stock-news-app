@@ -37,11 +37,11 @@ export async function quote(word, range = '1d', withCandles = false) {
     time: m.regularMarketTime * 1000,
     spark,
     candles,
-    high: m.regularMarketDayHigh,
-    low: m.regularMarketDayLow,
+    high: m.regularMarketDayHigh || (range === '1d' ? Math.max(...k.high.filter((v) => v != null)) : null),
+    low: m.regularMarketDayLow || (range === '1d' ? Math.min(...k.low.filter((v) => v != null)) : null),
     high52: m.fiftyTwoWeekHigh,
     low52: m.fiftyTwoWeekLow,
-    volume: m.regularMarketVolume,
+    volume: m.regularMarketVolume || (range === '1d' ? k.volume.reduce((a, v) => a + (v || 0), 0) : null),
   };
 }
 

@@ -63,7 +63,7 @@ export default async function handler(req, res) {
       const r = price / graham;
       add('格雷厄姆合理价', f(graham), r <= 0.8 ? 1 : r >= 1.2 ? -1 : 0, `用盈利和净资产估算，现价是它的 ${(r * 100).toFixed(0)}%`);
     }
-    if (hi != null && lo != null && hi > lo && price) {
+    if (hi > 0 && lo > 0 && hi > lo && price) {
       const pos = (price - lo) / (hi - lo);
       add('52周位置', `${(pos * 100).toFixed(0)}%`, pos <= 0.25 ? 1 : pos >= 0.85 ? -1 : 0, `0% 是一年最低价，100% 是最高价（${f(lo)} 至 ${f(hi)}）`, false);
     }
